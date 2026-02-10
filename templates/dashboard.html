@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>仪表板 - 财务管理系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'IBM Plex Sans', sans-serif; }
+        body { background: #020617; }
+        .glass { 
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-6">
+    <!-- 导航栏 -->
+    <nav class="glass rounded-2xl p-4 mb-6">
+        <div class="flex items-center justify-between">
+            <h1 class="text-2xl font-bold text-white">财务管理系统</h1>
+            <div class="flex items-center gap-4">
+                <span class="text-slate-300" id="userName"></span>
+                <button onclick="logout()" class="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg transition-colors cursor-pointer">
+                    登出
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 统计卡片 -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        <div class="glass rounded-2xl p-6">
+            <div class="text-slate-400 text-sm mb-2">应收款总额</div>
+            <div class="text-3xl font-bold text-white" id="totalReceivable">加载中...</div>
+        </div>
+        <div class="glass rounded-2xl p-6">
+            <div class="text-slate-400 text-sm mb-2">已收款总额</div>
+            <div class="text-3xl font-bold text-green-400" id="totalPaid">加载中...</div>
+        </div>
+        <div class="glass rounded-2xl p-6">
+            <div class="text-slate-400 text-sm mb-2">未回款记录</div>
+            <div class="text-3xl font-bold text-yellow-400" id="unpaidCount">加载中...</div>
+        </div>
+    </div>
+
+    <!-- 回款记录列表 -->
+    <div class="glass rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-bold text-white">最近回款记录</h2>
+            <div class="flex gap-2">
+                <select id="statusFilter" class="px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white cursor-pointer">
+                    <option value="">全部状态</option>
+                    <option value="已回款">已回款</option>
+                    <option value="未回款">未回款</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="border-b border-slate-700">
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">合作单位</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">应回款金额</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">实回款金额</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">回款状态</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">记录日期</th>
+                    </tr>
+                </thead>
+                <tbody id="recordsTable">
+                    <tr>
+                        <td colspan="5" class="text-center py-8 text-slate-400">加载中...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        
+        if (!token) {
+            window.location.href = '/';
+        }
+        
+        document.getElementById('userName').textContent = user.username || '用户';
+        
+        function logout() {
+            fetch('/api/auth/logout', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            }).finally(() => {
+                localStorage.clear();
+                window.location.href = '/';
+            });
+        }
+        
+        async function loadRecords(status = '') {
+            try {
+                const url = status ? `/api/payment-records?payment_status=${status}&limit=10` : '/api/payment-records?limit=10';
+                const response = await fetch(url, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!response.ok) throw new Error('加载失败');
+                
+                const data = await response.json();
+                const tbody = document.getElementById('recordsTable');
+                
+                if (data.records.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-slate-400">暂无记录</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = data.records.map(record => `
+                    <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition-colors">
+                        <td class="py-3 px-4 text-white">${record.cooperation_unit?.name || 'N/A'}</td>
+                        <td class="py-3 px-4 text-white">¥${record.receivable_amount?.toLocaleString() || '0'}</td>
+                        <td class="py-3 px-4 text-white">¥${record.actual_payment_amount?.toLocaleString() || '0'}</td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 rounded text-sm ${record.payment_status === '已回款' ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}">
+                                ${record.payment_status}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-slate-400">${record.record_date}</td>
+                    </tr>
+                `).join('');
+                
+                // 计算统计数据
+                const unpaid = data.records.filter(r => r.payment_status === '未回款');
+                const paid = data.records.filter(r => r.payment_status === '已回款');
+                
+                document.getElementById('totalReceivable').textContent = '¥' + unpaid.reduce((sum, r) => sum + (r.receivable_amount || 0), 0).toLocaleString();
+                document.getElementById('totalPaid').textContent = '¥' + paid.reduce((sum, r) => sum + (r.actual_payment_amount || 0), 0).toLocaleString();
+                document.getElementById('unpaidCount').textContent = unpaid.length;
+                
+            } catch (error) {
+                document.getElementById('recordsTable').innerHTML = '<tr><td colspan="5" class="text-center py-8 text-red-400">加载失败</td></tr>';
+            }
+        }
+        
+        document.getElementById('statusFilter').addEventListener('change', (e) => {
+            loadRecords(e.target.value);
+        });
+        
+        loadRecords();
+    </script>
+</body>
+</html>
