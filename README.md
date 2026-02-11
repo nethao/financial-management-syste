@@ -1,200 +1,173 @@
 # 财务管理系统
 
-一个基于 Flask + MySQL 的财务管理系统，用于管理回款记录、合作单位和经办人信息。
+一个基于 Flask 的财务管理系统，用于管理回款记录、合作单位和经办人信息。
 
 ## 功能特性
 
-- ✅ **用户认证系统** - JWT 令牌认证
-- ✅ **角色权限控制** - 管理员、财务主管、经办人、查看者四种角色
-- ✅ **回款记录管理** - 创建、查询、筛选回款记录
-- ✅ **数据模型** - 用户、合作单位、经办人、回款记录
-- ✅ **现代化 UI** - 毛玻璃风格 + 深色模式 OLED 主题
-- ✅ **完整测试** - 117 个单元测试，77% 代码覆盖率
+- ✅ 用户认证和授权（JWT）
+- ✅ 基于角色的权限控制（管理员、主管、操作员、查看者）
+- ✅ 用户管理（CRUD）
+- ✅ 经办人管理（CRUD，含编辑功能）
+- ✅ 合作单位管理（CRUD，含编辑功能）
+- ✅ 回款记录管理
+- ✅ 数据统计和仪表板
+- ✅ 响应式管理后台界面
 
 ## 技术栈
 
-- **后端**: Flask 2.3.0
-- **数据库**: MySQL 5.7+
-- **ORM**: SQLAlchemy 2.0.0
-- **认证**: JWT (PyJWT 2.8.0)
-- **测试**: pytest 7.4.0 + hypothesis 6.82.0
-- **前端**: HTML + Tailwind CSS 3.3.0
-- **字体**: IBM Plex Sans
+### 后端
+- Python 3.10+
+- Flask 3.0.0
+- SQLAlchemy 2.0
+- MySQL 8.0
+- JWT 认证
+
+### 前端
+- HTML5
+- Tailwind CSS 3.x
+- JavaScript (原生)
+- IBM Plex Sans 字体
+
+### 部署
+- Nginx
+- Gunicorn
+- Supervisor
+- Ubuntu 24.04
 
 ## 快速开始
 
-### 1. 环境要求
+### 环境要求
 
-- Python 3.8+
-- MySQL 5.7+
+- Python 3.10 或更高版本
+- MySQL 8.0 或更高版本
+- pip 和 venv
 
-### 2. 安装依赖
+### 安装步骤
 
+1. 克隆仓库
 ```bash
-# 克隆项目
-git clone https://github.com/your-username/financial-management-system.git
+git clone <repository-url>
 cd financial-management-system
+```
 
-# 创建虚拟环境
-python -m venv venv
+2. 创建虚拟环境
+```bash
+python3 -m venv venv
+source venv/bin/activate  # Linux/Mac
+# 或
+.\venv\Scripts\activate  # Windows
+```
 
-# 激活虚拟环境
-# Windows:
-venv\Scripts\activate
-# Linux/Mac:
-source venv/bin/activate
-
-# 安装依赖
+3. 安装依赖
+```bash
 pip install -r requirements.txt
 ```
 
-### 3. 配置数据库
-
-复制环境变量示例文件并编辑：
-
+4. 配置环境变量
 ```bash
-# Windows
-copy .env.example .env
-
-# Linux/Mac
 cp .env.example .env
+# 编辑 .env 文件，配置数据库连接等信息
 ```
 
-编辑 `.env` 文件，设置数据库连接信息：
-
-```env
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=your_password
-DB_NAME=financial_management
-SECRET_KEY=your-secret-key-here
+5. 创建数据库
+```sql
+CREATE DATABASE financial_management CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### 4. 初始化数据库
-
+6. 初始化数据库
 ```bash
 python init_db.py
+python create_admin.py
 ```
 
-这将创建数据库、表结构和初始管理员账户。
-
-### 5. 启动应用
-
+7. 启动应用
 ```bash
 python run.py
 ```
 
-应用将在 http://localhost:5000 启动。
+访问 http://127.0.0.1:5000
 
-### 6. 登录系统
+## 默认账号
 
-- **URL**: http://localhost:5000
-- **默认账户**: 
-  - 用户名: `admin`
-  - 密码: `admin123`
+- 用户名: `admin`
+- 密码: `Admin123!@#`
 
 ## 项目结构
 
 ```
 financial-management-system/
-├── app/                    # 应用主目录
-│   ├── models/            # 数据模型
-│   ├── services/          # 业务逻辑
+├── app/
 │   ├── api/              # API 路由
+│   ├── models/           # 数据模型
+│   ├── services/         # 业务逻辑
 │   └── utils/            # 工具函数
-├── config/                # 配置文件
-├── tests/                 # 测试文件
-│   └── unit/             # 单元测试
-├── templates/             # HTML 模板
-├── static/               # 静态文件
+├── config/               # 配置文件
 ├── migrations/           # 数据库迁移
+├── templates/            # HTML 模板
+├── tests/                # 测试文件
+├── requirements.txt      # Python 依赖
 ├── run.py               # 应用入口
-├── init_db.py           # 数据库初始化
-└── requirements.txt     # 依赖列表
+└── init_db.py           # 数据库初始化
 ```
-
-## API 端点
-
-### 身份验证
-
-- `POST /api/auth/login` - 用户登录
-- `POST /api/auth/logout` - 用户登出
-- `GET /api/auth/me` - 获取当前用户信息
-
-### 回款记录
-
-- `GET /api/payment-records` - 获取记录列表（支持筛选）
-- `GET /api/payment-records/:id` - 获取单个记录
-- `POST /api/payment-records` - 创建记录
 
 ## 角色权限
 
-| 角色 | 权限 |
-|------|------|
-| **管理员** | 所有权限（CRUD所有数据、管理用户） |
-| **财务主管** | 查看所有记录、创建/编辑/删除记录 |
-| **经办人** | 查看和编辑自己的记录 |
-| **查看者** | 只读权限 |
+| 功能 | 管理员 | 主管 | 操作员 | 查看者 |
+|------|--------|------|--------|--------|
+| 用户管理 | ✅ | ❌ | ❌ | ❌ |
+| 经办人管理 | ✅ | ✅ | ❌ | ❌ |
+| 合作单位管理 | ✅ | ✅ | ❌ | ❌ |
+| 创建回款记录 | ✅ | ✅ | ✅ | ❌ |
+| 编辑自己的记录 | ✅ | ✅ | ✅ | ❌ |
+| 编辑他人的记录 | ✅ | ✅ | ❌ | ❌ |
+| 删除记录 | ✅ | ✅ | ❌ | ❌ |
+| 查看数据 | ✅ | ✅ | ✅ | ✅ |
 
-## 运行测试
+## 部署
+
+详细部署说明请参考 [DEPLOYMENT_SUMMARY.md](DEPLOYMENT_SUMMARY.md)
+
+### 生产环境部署
+
+```bash
+# 使用部署脚本
+chmod +x deploy.sh
+./deploy.sh
+```
+
+## 测试
 
 ```bash
 # 运行所有测试
 pytest
 
-# 运行测试并查看覆盖率
-pytest --cov=app --cov-report=html
-
-# 查看覆盖率报告
-# Windows: start htmlcov/index.html
-# Mac: open htmlcov/index.html
-# Linux: xdg-open htmlcov/index.html
+# 查看测试覆盖率
+pytest --cov=app tests/
 ```
 
-当前测试状态：
-- ✅ 117 个测试全部通过
-- ✅ 77% 代码覆盖率
+## API 文档
 
-## 开发路线图
+### 认证
+- `POST /api/auth/login` - 用户登录
+- `POST /api/auth/logout` - 用户登出
 
-### 短期计划
-- [ ] 完善回款记录管理（更新、删除功能）
-- [ ] 合作单位管理模块
-- [ ] 经办人管理模块
+### 用户管理
+- `GET /api/users` - 获取用户列表
+- `POST /api/users` - 创建用户
+- `PUT /api/users/<id>` - 更新用户
+- `DELETE /api/users/<id>` - 删除用户
 
-### 中期计划
-- [ ] 报表和统计功能
-- [ ] 数据导入导出（CSV）
-- [ ] 搜索功能
+### 经办人管理
+- `GET /api/operators` - 获取经办人列表
+- `POST /api/operators` - 创建经办人
+- `PUT /api/operators/<id>` - 更新经办人
+- `DELETE /api/operators/<id>` - 删除经办人
 
-### 长期计划
-- [ ] 用户管理界面
-- [ ] 系统优化和性能提升
-- [ ] Docker 部署支持
-
-## 文档
-
-- [安装指南](INSTALL.md) - 详细的安装说明
-- [快速启动](QUICKSTART.md) - 快速上手指南
-- [MVP 快速启动](MVP_QUICKSTART.md) - MVP 版本说明
-- [项目结构](PROJECT_STRUCTURE.md) - 项目结构详解
-- [系统验证](SYSTEM_VERIFICATION.md) - 系统验证清单
-
-## 故障排除
-
-### 数据库连接失败
-- 检查 MySQL 服务是否运行
-- 检查 `.env` 文件中的数据库配置
-- 确认数据库用户有创建数据库的权限
-
-### 导入错误
-- 确保虚拟环境已激活
-- 确保所有依赖已安装：`pip install -r requirements.txt`
-
-### 测试失败
-- 确保测试数据库配置正确
-- 运行 `pytest -v` 查看详细错误信息
+### 合作单位管理
+- `GET /api/cooperation-units` - 获取合作单位列表
+- `POST /api/cooperation-units` - 创建合作单位
+- `PUT /api/cooperation-units/<id>` - 更新合作单位
+- `DELETE /api/cooperation-units/<id>` - 删除合作单位
 
 ## 贡献
 
@@ -204,6 +177,26 @@ pytest --cov=app --cov-report=html
 
 MIT License
 
+## 更新日志
+
+### v1.2.0 (2026-02-10)
+- ✨ 新增合作单位编辑功能
+- ✨ 新增经办人编辑功能
+- ✨ 新增用户密码修改功能
+- 🎨 优化管理后台界面
+- 🐛 修复权限控制问题
+
+### v1.1.0 (2026-02-08)
+- ✨ 新增管理后台页面
+- ✨ 新增回款记录管理页面
+- ✨ 实现完整的 CRUD 功能
+
+### v1.0.0 (2026-02-05)
+- 🎉 初始版本发布
+- ✨ 基础功能实现
+- ✨ 用户认证和授权
+- ✨ 数据模型和 API
+
 ## 联系方式
 
-如有问题或建议，请提交 Issue。
+如有问题，请提交 Issue 或联系开发团队。
