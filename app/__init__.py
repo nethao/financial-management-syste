@@ -2,6 +2,7 @@
 应用程序初始化模块
 创建和配置 Flask 应用实例
 """
+import os
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
@@ -23,7 +24,13 @@ def create_app(config_name=None):
     Returns:
         Flask 应用实例
     """
-    app = Flask(__name__)
+    # 获取项目根目录
+    basedir = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
+    
+    # 创建 Flask 应用，指定模板和静态文件路径
+    app = Flask(__name__,
+                template_folder=os.path.join(basedir, 'templates'),
+                static_folder=os.path.join(basedir, 'static'))
     
     # 加载配置
     config = get_config(config_name)
@@ -35,9 +42,15 @@ def create_app(config_name=None):
     CORS(app)
     
     # 注册蓝图
-    from app.api import auth_bp, payment_records_bp
+    from app.api import auth_bp, payment_records_bp, users_bp, operators_bp, cooperation_units_bp
+    # 导入路由以注册到蓝图（必须在导入蓝图之后）
+    from app.api import auth_routes, payment_record_routes, user_routes, operator_routes, cooperation_unit_routes
+    
     app.register_blueprint(auth_bp)
     app.register_blueprint(payment_records_bp)
+    app.register_blueprint(users_bp)
+    app.register_blueprint(operators_bp)
+    app.register_blueprint(cooperation_units_bp)
     
     # 注册错误处理器（稍后实现）
     # register_error_handlers(app)

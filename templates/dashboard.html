@@ -23,6 +23,16 @@
             <h1 class="text-2xl font-bold text-white">财务管理系统</h1>
             <div class="flex items-center gap-4">
                 <span class="text-slate-300" id="userName"></span>
+                <span class="px-3 py-1 bg-blue-500/20 text-blue-400 rounded-lg text-sm" id="userRole"></span>
+                <!-- 管理员和主管可见的导航按钮 -->
+                <div id="adminNav" class="hidden flex gap-2">
+                    <a href="/admin" class="px-4 py-2 bg-green-500/20 hover:bg-green-500/30 text-green-400 rounded-lg transition-colors cursor-pointer">
+                        管理后台
+                    </a>
+                    <a href="/records" class="px-4 py-2 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 rounded-lg transition-colors cursor-pointer">
+                        回款管理
+                    </a>
+                </div>
                 <button onclick="logout()" class="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg transition-colors cursor-pointer">
                     登出
                 </button>
@@ -87,7 +97,23 @@
             window.location.href = '/';
         }
         
+        // 显示用户信息
         document.getElementById('userName').textContent = user.username || '用户';
+        
+        // 显示角色标签
+        const roleNames = {
+            'admin': '管理员',
+            'supervisor': '主管',
+            'operator': '操作员',
+            'viewer': '查看者'
+        };
+        document.getElementById('userRole').textContent = roleNames[user.role] || user.role;
+        
+        // 管理员和主管显示管理导航
+        if (user.role === 'admin' || user.role === 'supervisor') {
+            document.getElementById('adminNav').classList.remove('hidden');
+            document.getElementById('adminNav').classList.add('flex');
+        }
         
         function logout() {
             fetch('/api/auth/logout', {

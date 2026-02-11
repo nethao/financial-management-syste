@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 - 财务管理系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'IBM Plex Sans', sans-serif; }
+        body { background: #020617; }
+        .glass { 
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .tab-active { border-bottom: 2px solid #10b981; color: #10b981; }
+    </style>
+</head>
+<body class="min-h-screen p-6">
+    <!-- 导航栏 -->
+    <nav class="glass rounded-2xl p-4 mb-6">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-6">
+                <h1 class="text-2xl font-bold text-white">管理后台</h1>
+                <div class="flex gap-4">
+                    <a href="/dashboard" class="text-slate-400 hover:text-white transition-colors">仪表板</a>
+                    <a href="/records" class="text-slate-400 hover:text-white transition-colors">回款记录</a>
+                    <a href="/admin" class="text-green-400">管理后台</a>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-slate-300" id="userName"></span>
+                <button onclick="logout()" class="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg transition-colors cursor-pointer">
+                    登出
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 标签页 -->
+    <div class="glass rounded-2xl p-6 mb-6">
+        <div class="flex gap-6 border-b border-slate-700">
+            <button onclick="switchTab('users')" id="tab-users" class="pb-3 px-2 text-slate-400 hover:text-white transition-colors tab-active">
+                用户管理
+            </button>
+            <button onclick="switchTab('units')" id="tab-units" class="pb-3 px-2 text-slate-400 hover:text-white transition-colors">
+                合作单位
+            </button>
+            <button onclick="switchTab('operators')" id="tab-operators" class="pb-3 px-2 text-slate-400 hover:text-white transition-colors">
+                经办人
+            </button>
+        </div>
+    </div>
+
+    <!-- 用户管理 -->
+    <div id="content-users" class="glass rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-bold text-white">用户管理</h2>
+            <button onclick="showCreateUserModal()" class="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors cursor-pointer">
+                + 创建用户
+            </button>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="border-b border-slate-700">
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">ID</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">用户名</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">姓名</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">角色</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTable">
+                    <tr><td colspan="5" class="text-center py-8 text-slate-400">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 合作单位 -->
+    <div id="content-units" class="glass rounded-2xl p-6 hidden">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-bold text-white">合作单位管理</h2>
+            <button onclick="showCreateUnitModal()" class="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors cursor-pointer">
+                + 添加单位
+            </button>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="border-b border-slate-700">
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">ID</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">单位名称</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">合作形式</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">合作金额</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">合作日期</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="unitsTable">
+                    <tr><td colspan="6" class="text-center py-8 text-slate-400">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 经办人 -->
+    <div id="content-operators" class="glass rounded-2xl p-6 hidden">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-bold text-white">经办人管理</h2>
+            <button onclick="showCreateOperatorModal()" class="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors cursor-pointer">
+                + 添加经办人
+            </button>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="border-b border-slate-700">
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">ID</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">姓名</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">联系方式</th>
+                        <th class="text-left py-3 px-4 text-slate-400 font-medium">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="operatorsTable">
+                    <tr><td colspan="4" class="text-center py-8 text-slate-400">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 模态框容器 -->
+    <div id="modalContainer"></div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        
+        if (!token || user.role !== 'admin') {
+            alert('需要管理员权限');
+            window.location.href = '/dashboard';
+        }
+        
+        document.getElementById('userName').textContent = user.username || '管理员';
+        
+        let currentTab = 'users';
+        
+        function logout() {
+            fetch('/api/auth/logout', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            }).finally(() => {
+                localStorage.clear();
+                window.location.href = '/';
+            });
+        }
+        
+        function switchTab(tab) {
+            currentTab = tab;
+            ['users', 'units', 'operators'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.remove('tab-active');
+                document.getElementById(`content-${t}`).classList.add('hidden');
+            });
+            document.getElementById(`tab-${tab}`).classList.add('tab-active');
+            document.getElementById(`content-${tab}`).classList.remove('hidden');
+            
+            if (tab === 'users') loadUsers();
+            else if (tab === 'units') loadUnits();
+            else if (tab === 'operators') loadOperators();
+        }
+        
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/users', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                
+                const tbody = document.getElementById('usersTable');
+                if (data.users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-slate-400">暂无用户</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = data.users.map(u => `
+                    <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition-colors">
+                        <td class="py-3 px-4 text-white">${u.id}</td>
+                        <td class="py-3 px-4 text-white">${u.username}</td>
+                        <td class="py-3 px-4 text-white">${u.name}</td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 rounded text-sm bg-blue-500/20 text-blue-400">
+                                ${getRoleName(u.role)}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <button onclick="showResetPasswordModal(${u.id}, '${u.username}')" class="text-green-400 hover:text-green-300 mr-3">改密码</button>
+                            <button onclick="editUser(${u.id})" class="text-blue-400 hover:text-blue-300 mr-3">编辑</button>
+                            ${u.username !== 'admin' ? `<button onclick="deleteUser(${u.id}, '${u.username}')" class="text-red-400 hover:text-red-300">删除</button>` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                document.getElementById('usersTable').innerHTML = '<tr><td colspan="5" class="text-center py-8 text-red-400">加载失败</td></tr>';
+            }
+        }
+        
+        function getRoleName(role) {
+            const names = {
+                'admin': '管理员',
+                'supervisor': '财务主管',
+                'operator': '经办人',
+                'viewer': '查看者'
+            };
+            return names[role] || role;
+        }
+        
+        function showCreateUserModal() {
+            const modal = `
+                <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick="closeModal(event)">
+                    <div class="glass rounded-2xl p-6 w-full max-w-md" onclick="event.stopPropagation()">
+                        <h3 class="text-xl font-bold text-white mb-4">创建用户</h3>
+                        <form id="createUserForm" class="space-y-4">
+                            <div>
+                                <label class="block text-sm text-slate-300 mb-2">用户名</label>
+                                <input type="text" name="username" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-slate-300 mb-2">密码</label>
+                                <input type="password" name="password" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-slate-300 mb-2">姓名</label>
+                                <input type="text" name="name" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-slate-300 mb-2">角色</label>
+                                <select name="role" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white cursor-pointer">
+                                    <option value="operator">经办人</option>
+                                    <option value="supervisor">财务主管</option>
+                                    <option value="viewer">查看者</option>
+                                    <option value="admin">管理员</option>
+                                </select>
+                            </div>
+                            <div class="flex gap-3">
+                                <button type="submit" class="flex-1 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors cursor-pointer">创建</button>
+                                <button type="button" onclick="closeModal()" class="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors cursor-pointer">取消</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modalContainer').innerHTML = modal;
+            document.getElementById('createUserForm').onsubmit = createUser;
+        }
+        
+        async function createUser(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            
+            try {
+                const response = await fetch('/api/users', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    closeModal();
+                    loadUsers();
+                    alert('用户创建成功');
+                } else {
+                    const error = await response.json();
+                    alert(error.message || '创建失败');
+                }
+            } catch (error) {
+                alert('创建失败：' + error.message);
+            }
+        }
+        
+        async function deleteUser(id, username) {
+            if (!confirm(`确定要删除用户 "${username}" 吗？`)) return;
+            
+            try {
+                const response = await fetch(`/api/users/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (response.ok) {
+                    loadUsers();
+                    alert('用户删除成功');
+                } else {
+                    const error = await response.json();
+                    alert(error.message || '删除失败');
+                }
+            } catch (error) {
+                alert('删除失败：' + error.message);
+            }
+        }
+        
+        function showResetPasswordModal(userId, username) {
+            const modal = `
+                <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick="closeModal(event)">
+                    <div class="glass rounded-2xl p-6 w-full max-w-md" onclick="event.stopPropagation()">
+                        <h3 class="text-xl font-bold text-white mb-4">修改密码 - ${username}</h3>
+                        <form id="resetPasswordForm" class="space-y-4">
+                            <input type="hidden" name="userId" value="${userId}">
+                            <div>
+                                <label class="block text-sm text-slate-300 mb-2">新密码</label>
+                                <input type="password" name="password" required minlength="8" class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                                <p class="text-xs text-slate-400 mt-1">密码必须至少8个字符，包含大小写字母、数字和特殊字符</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm text-slate-300 mb-2">确认密码</label>
+                                <input type="password" name="confirmPassword" required minlength="8" class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                            </div>
+                            <div class="flex gap-3">
+                                <button type="submit" class="flex-1 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors cursor-pointer">修改密码</button>
+                                <button type="button" onclick="closeModal()" class="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors cursor-pointer">取消</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modalContainer').innerHTML = modal;
+            document.getElementById('resetPasswordForm').onsubmit = resetPassword;
+        }
+        
+        async function resetPassword(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const userId = formData.get('userId');
+            const password = formData.get('password');
+            const confirmPassword = formData.get('confirmPassword');
+            
+            if (password !== confirmPassword) {
+                alert('两次输入的密码不一致');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/users/${userId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ password: password })
+                });
+                
+                if (response.ok) {
+                    closeModal();
+                    alert('密码修改成功');
+                } else {
+                    const error = await response.json();
+                    alert(error.message || '修改失败');
+                }
+            } catch (error) {
+                alert('修改失败：' + error.message);
+            }
+        }
+        
+        function editUser(id) {
+            alert('编辑用户信息功能开发中');
+        }
+        
+        function closeModal(event) {
+            if (!event || event.target === event.currentTarget) {
+                document.getElementById('modalContainer').innerHTML = '';
+            }
+        }
+        
+        async function loadUnits() {
+            try {
+                const response = await fetch('/api/cooperation-units', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                
+                const tbody = document.getElementById('unitsTable');
+                if (data.units.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-slate-400">暂无合作单位</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = data.units.map(u => `
+                    <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition-colors">
+                        <td class="py-3 px-4 text-white">${u.id}</td>
+                        <td class="py-3 px-4 text-white">${u.name}</td>
+                        <td class="py-3 px-4 text-white">${u.cooperation_form}</td>
+                        <td class="py-3 px-4 text-white">¥${parseFloat(u.cooperation_amount).toLocaleString()}</td>
+                        <td class="py-3 px-4 text-white">${u.cooperation_date}</td>
+                        <td class="py-3 px-4">
+                            <button onclick="editUnit(${u.id})" class="text-blue-400 hover:text-blue-300 mr-3">编辑</button>
+                            <button onclick="deleteUnit(${u.id}, '${u.name}')" class="text-red-400 hover:text-red-300">删除</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                document.getElementById('unitsTable').innerHTML = '<tr><td colspan="6" class="text-center py-8 text-red-400">加载失败</td></tr>';
+            }
+        }
+        
+        async function loadOperators() {
+            try {
+                const response = await fetch('/api/operators', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                
+                const tbody = document.getElementById('operatorsTable');
+                if (data.operators.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-slate-400">暂无经办人</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = data.operators.map(o => `
+                    <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition-colors">
+                        <td class="py-3 px-4 text-white">${o.id}</td>
+                        <td class="py-3 px-4 text-white">${o.name}</td>
+                        <td class="py-3 px-4 text-white">${o.contact_info || '-'}</td>
+                        <td class="py-3 px-4">
+                            <button onclick="editOperator(${o.id})" class="text-blue-400 hover:text-blue-300 mr-3">编辑</button>
+                            <button onclick="deleteOperator(${o.id}, '${o.name}')" class="text-red-400 hover:text-red-300">删除</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                document.getElementById('operatorsTable').innerHTML = '<tr><td colspan="4" class="text-center py-8 text-red-400">加载失败</td></tr>';
+            }
+        }
+        
+        function showCreateUnitModal() {
+            const modal = `
+                <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick="closeModal(event)">
+                    <div class="glass rounded-2xl p-6 w-full max-w-md" onclick="event.stopPropagation()">
+                        <h3 class="text-xl font-bold text-white mb-4">添加合作单位</h3>
+                        <form id="createUnitForm" class="space-y-4">
+                            <div>
+                                <label class="block text-sm text-slate-300 mb-2">单位名称</label>
+                                <input type="text" name="name" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-slate-300 mb-2">合作形式</label>
+                                <select name="cooperation_form" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white cursor-pointer">
+                                    <option value="成单">成单</option>
+                                    <option value="订报">订报</option>
+                                    <option value="年合作">年合作</option>
+                                    <option value="订报转年合作">订报转年合作</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm text-slate-300 mb-2">合作金额</label>
+                                <input type="number" name="cooperation_amount" step="0.01" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-slate-300 mb-2">合作日期</label>
+                                <input type="date" name="cooperation_date" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                            </div>
+                            <div class="flex gap-3">
+                                <button type="submit" class="flex-1 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors cursor-pointer">创建</button>
+                                <button type="button" onclick="closeModal()" class="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors cursor-pointer">取消</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modalContainer').innerHTML = modal;
+            document.getElementById('createUnitForm').onsubmit = createUnit;
+        }
+        
+        async function createUnit(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            
+            try {
+                const response = await fetch('/api/cooperation-units', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    closeModal();
+                    loadUnits();
+                    alert('合作单位创建成功');
+                } else {
+                    const error = await response.json();
+                    alert(error.error || '创建失败');
+                }
+            } catch (error) {
+                alert('创建失败：' + error.message);
+            }
+        }
+        
+        async function deleteUnit(id, name) {
+            if (!confirm(`确定要删除合作单位 "${name}" 吗？`)) return;
+            
+            try {
+                const response = await fetch(`/api/cooperation-units/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (response.ok) {
+                    loadUnits();
+                    alert('合作单位删除成功');
+                } else {
+                    const error = await response.json();
+                    alert(error.error || '删除失败');
+                }
+            } catch (error) {
+                alert('删除失败：' + error.message);
+            }
+        }
+        
+        async function editUnit(id) {
+            try {
+                // 获取单位详情
+                const response = await fetch(`/api/cooperation-units/${id}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!response.ok) throw new Error('获取单位信息失败');
+                
+                const unit = await response.json();
+                
+                // 显示编辑对话框
+                const modal = `
+                    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick="closeModal(event)">
+                        <div class="glass rounded-2xl p-6 w-full max-w-md" onclick="event.stopPropagation()">
+                            <h3 class="text-xl font-bold text-white mb-4">编辑合作单位</h3>
+                            <form id="editUnitForm" class="space-y-4">
+                                <input type="hidden" name="unitId" value="${unit.id}">
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-2">单位名称</label>
+                                    <input type="text" name="name" value="${unit.name}" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-2">合作形式</label>
+                                    <select name="cooperation_form" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white cursor-pointer">
+                                        <option value="成单" ${unit.cooperation_form === '成单' ? 'selected' : ''}>成单</option>
+                                        <option value="订报" ${unit.cooperation_form === '订报' ? 'selected' : ''}>订报</option>
+                                        <option value="年合作" ${unit.cooperation_form === '年合作' ? 'selected' : ''}>年合作</option>
+                                        <option value="订报转年合作" ${unit.cooperation_form === '订报转年合作' ? 'selected' : ''}>订报转年合作</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-2">合作金额</label>
+                                    <input type="number" name="cooperation_amount" value="${unit.cooperation_amount}" step="0.01" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-2">合作日期</label>
+                                    <input type="date" name="cooperation_date" value="${unit.cooperation_date}" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                                </div>
+                                <div class="flex gap-3">
+                                    <button type="submit" class="flex-1 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors cursor-pointer">保存</button>
+                                    <button type="button" onclick="closeModal()" class="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors cursor-pointer">取消</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('modalContainer').innerHTML = modal;
+                document.getElementById('editUnitForm').onsubmit = updateUnit;
+            } catch (error) {
+                alert('获取单位信息失败：' + error.message);
+            }
+        }
+        
+        async function updateUnit(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const unitId = formData.get('unitId');
+            const data = {
+                name: formData.get('name'),
+                cooperation_form: formData.get('cooperation_form'),
+                cooperation_amount: parseFloat(formData.get('cooperation_amount')),
+                cooperation_date: formData.get('cooperation_date')
+            };
+            
+            try {
+                const response = await fetch(`/api/cooperation-units/${unitId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    closeModal();
+                    loadUnits();
+                    alert('合作单位更新成功');
+                } else {
+                    const error = await response.json();
+                    alert(error.error || '更新失败');
+                }
+            } catch (error) {
+                alert('更新失败：' + error.message);
+            }
+        }
+        
+        function showCreateOperatorModal() {
+            const modal = `
+                <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick="closeModal(event)">
+                    <div class="glass rounded-2xl p-6 w-full max-w-md" onclick="event.stopPropagation()">
+                        <h3 class="text-xl font-bold text-white mb-4">添加经办人</h3>
+                        <form id="createOperatorForm" class="space-y-4">
+                            <div>
+                                <label class="block text-sm text-slate-300 mb-2">姓名</label>
+                                <input type="text" name="name" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-slate-300 mb-2">联系方式（可选）</label>
+                                <input type="text" name="contact_info" class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                            </div>
+                            <div class="flex gap-3">
+                                <button type="submit" class="flex-1 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors cursor-pointer">创建</button>
+                                <button type="button" onclick="closeModal()" class="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors cursor-pointer">取消</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modalContainer').innerHTML = modal;
+            document.getElementById('createOperatorForm').onsubmit = createOperator;
+        }
+        
+        async function createOperator(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            
+            try {
+                const response = await fetch('/api/operators', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    closeModal();
+                    loadOperators();
+                    alert('经办人创建成功');
+                } else {
+                    const error = await response.json();
+                    alert(error.error || '创建失败');
+                }
+            } catch (error) {
+                alert('创建失败：' + error.message);
+            }
+        }
+        
+        async function deleteOperator(id, name) {
+            if (!confirm(`确定要删除经办人 "${name}" 吗？`)) return;
+            
+            try {
+                const response = await fetch(`/api/operators/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (response.ok) {
+                    loadOperators();
+                    alert('经办人删除成功');
+                } else {
+                    const error = await response.json();
+                    alert(error.error || '删除失败');
+                }
+            } catch (error) {
+                alert('删除失败：' + error.message);
+            }
+        }
+        
+        async function editOperator(id) {
+            try {
+                // 获取经办人详情
+                const response = await fetch(`/api/operators/${id}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!response.ok) throw new Error('获取经办人信息失败');
+                
+                const operator = await response.json();
+                
+                // 显示编辑对话框
+                const modal = `
+                    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick="closeModal(event)">
+                        <div class="glass rounded-2xl p-6 w-full max-w-md" onclick="event.stopPropagation()">
+                            <h3 class="text-xl font-bold text-white mb-4">编辑经办人</h3>
+                            <form id="editOperatorForm" class="space-y-4">
+                                <input type="hidden" name="operatorId" value="${operator.id}">
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-2">姓名</label>
+                                    <input type="text" name="name" value="${operator.name}" required class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-2">联系方式（可选）</label>
+                                    <input type="text" name="contact_info" value="${operator.contact_info || ''}" class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-white">
+                                </div>
+                                <div class="flex gap-3">
+                                    <button type="submit" class="flex-1 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors cursor-pointer">保存</button>
+                                    <button type="button" onclick="closeModal()" class="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors cursor-pointer">取消</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('modalContainer').innerHTML = modal;
+                document.getElementById('editOperatorForm').onsubmit = updateOperator;
+            } catch (error) {
+                alert('获取经办人信息失败：' + error.message);
+            }
+        }
+        
+        async function updateOperator(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const operatorId = formData.get('operatorId');
+            const data = {
+                name: formData.get('name'),
+                contact_info: formData.get('contact_info')
+            };
+            
+            try {
+                const response = await fetch(`/api/operators/${operatorId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    closeModal();
+                    loadOperators();
+                    alert('经办人更新成功');
+                } else {
+                    const error = await response.json();
+                    alert(error.error || '更新失败');
+                }
+            } catch (error) {
+                alert('更新失败：' + error.message);
+            }
+        }
+        
+        // 初始加载
+        loadUsers();
+    </script>
+</body>
+</html>
